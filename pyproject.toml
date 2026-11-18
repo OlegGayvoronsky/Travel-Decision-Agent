@@ -1,0 +1,55 @@
+[project]
+name = "travel_decision"
+version = "0.0.1"
+description = "travel_decision agent dependencies"
+requires-python=">=3.11,<3.12"
+
+dependencies = [
+    "fastapi",
+    "uvicorn",
+    "pydantic",
+    "pydantic-settings",
+    "pandas",
+    "joblib",
+    "psycopg[binary]",
+    "python-multipart>=0.0.32",
+    "jinja2>=3.1.6",
+    "tqdm>=4.70.1",
+    "openai",
+    "mcp"
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "httpx",
+    "ruff",
+    "requests"
+]
+
+[build-system]
+requires = ["uv_build>=0.10,<0.13"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "travel_decision"
+module-root = "src"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = [
+    "fastapi.Depends",
+    "fastapi.File",
+    "fastapi.Form",
+    "fastapi.Query",
+    "fastapi.Path",
+    "fastapi.Body",
+]
