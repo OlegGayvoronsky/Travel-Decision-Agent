@@ -1,0 +1,48 @@
+import pytest
+from decimal import Decimal
+from datetime import date
+
+from src.adapters.mcp.base import Leg, TransportType
+from src.adapters.mcp.tutu import TutuProvider
+from src.travel_decision.service.models import TravelRequest
+
+
+class FakeClient:
+    def __init__(self, payload):
+        self.payload, self.calls = payload, []
+
+    async def call_tool(self, name, arguments):
+        self.calls.append((name, arguments))
+        return self.payload
+
+
+@pytest.fixture
+def req():
+    return TravelRequest(
+        origin="Москва", destination="Казань", travelers=2, duration_days=3,
+        budget_rub=Decimal("50000"), max_travel_minutes=600,
+        departure_date=date(2026, 12, 5),
+    )
+
+
+@pytest.mark.asyncio
+async def test_transport_back_swaps_route_and_derives_date(req):
+    payload = {"offers": [{
+        "id": "a1", "type": "avia", "origin": "Казань", "destination": "Москва",
+        "departure": "2026-12-08T18:10:00+03:00", "arrival": "2026-12-08T19:40:00+03:00",
+        "price": {"amount": "7990.50", "currency": "RUB"}, "url": "https://www.tutu.ru/x",
+    }]}
+    client = FakeClient(payload)
+    offers = await TutuProvider(client).search_transport(req, Leg.BACK, TransportType.AVIA)
+
+    name, args = client.calls[0]
+    assert name == "search_avia"
+    assert args["from"] == "Казань" and args["date"] == "2026-12-08"
+    assert offers[0].duration_minutes == 90
+    assert offers[0].total_price == Decimal("7990.50")
+
+
+@pytest.mark.asyncio
+async def test_broken_offer_is_skipped(req):
+    payload = {"offers": [{"id": "bad"}]}
+    assert await TutuProvider(FakeClient(payload)).search_transport(req, Leg.FORTH) == []
