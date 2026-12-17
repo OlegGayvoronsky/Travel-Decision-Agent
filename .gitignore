@@ -1,2 +1,6 @@
 .env
-\data
+/data
+__pycache__/
+.venv/
+.pytest_cache/
+.ruff_cache/
